@@ -1,0 +1,59 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Linux Lab · Практикум</title>
+<style>
+*{box-sizing:border-box}body{background:#edf1f6;color:#19283b;font:16px/1.5 system-ui;margin:auto;width:min(1180px,94%)}header,nav,form{display:flex;align-items:center;gap:12px}header{padding:26px 0}strong{font-size:21px;margin-right:auto}button{font:inherit;font-size:14px;cursor:pointer;border:none;background:white;color:inherit;padding:10px 15px;border-radius:10px}button:hover{filter:brightness(.93)}#save,i{background:#414bcc;color:white}i{font: bold 20px monospace;padding:8px;border-radius:10px}main{display:grid;grid-template-columns:350px 1fr;gap:18px}aside,section{border-radius:20px;overflow:hidden}aside{background:white;padding:23px}h1{font-size:clamp(25px,4vw,39px);margin:10px 0 24px;letter-spacing:-1px}small{color:#535ac4;font-weight:700;letter-spacing:1px}progress{width:100%;accent-color:#414bcc;height:12px;margin:12px 0}aside button{display:block;width:100%;text-align:left;padding:9px;font-weight:600}aside button.active{background:#eef0ff;color:#414bcc}p{font-size:15px}details{font-size:14px;cursor:pointer;color:#414bcc}section{background:#111c2c;color:#dae4f6;min-width:0}nav{background:#203049;padding:15px 20px;font-size:14px}nav b{color:#62e8bf;margin-right:auto}article{padding:20px;height:520px;overflow:auto}pre,input,form{font:15px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}input{background:none;color:white;border:0;outline:none;flex:1;min-width:50px}form{color:#62e8bf;flex-wrap:wrap}footer{padding:14px;color:#58657a;font-size:14px}summary{font-weight:bold}@media(max-width:800px){main{grid-template-columns:1fr}header{gap:5px}button{padding:8px}article{height:340px}strong{font-size:16px}}
+</style>
+<header><i>&gt;_</i><strong>Linux Lab</strong><button id=reset>Сбросить</button><button id=save>Скачать отчёт ↓</button></header>
+<small>ПРАКТИЧЕСКАЯ РАБОТА</small><h1>Освоение базовых команд Linux</h1>
+<main><aside><b id=score></b><progress id=bar max=7></progress><div id=list></div><p id=task></p><details id=hint><summary>Показать команды</summary><pre id=sample></pre></details></aside>
+<section><nav><b>● &nbsp; Терминал</b>Симулятор Linux</nav><article id=screenBox><pre id=log></pre><form id=term><span id=prefix></span><input id=line aria-label="Команда" autofocus autocomplete=off autocapitalize=off spellcheck=false></form></article></section></main>
+<footer>Enter — выполнить · ↑ ↓ — история · help — справка · Файлы хранятся в этой вкладке до перезагрузки.</footer>
+<script>
+const steps=[
+['Знакомство с системой','Узнайте название и версию системы, имя пользователя и текущий путь. Начните с uname -sr.','uname -sr;whoami;pwd'],
+['Каталоги','Создайте lab в домашней папке, перейдите туда и создайте две папки для данных и копий.','mkdir lab;cd lab;mkdir data backup'],
+['Работа с текстом','Создайте черновик draft.txt. Запишите в data/topics.txt три строки Linux, Shell, Linux. Знак > заменяет содержимое, >> добавляет строку. Прочитайте файл.','touch draft.txt;echo Linux > data/topics.txt;echo Shell >> data/topics.txt;echo Linux >> data/topics.txt;cat data/topics.txt'],
+['Резервная копия','Скопируйте список в backup/copy.txt и переименуйте копию в original.txt.','cp data/topics.txt backup/copy.txt;mv backup/copy.txt backup/original.txt'],
+['Поиск и подсчёт','Найдите номера строк с Linux, посчитайте строки и частоту каждого слова. Канал | передаёт результат следующей команде.','grep -n Linux data/topics.txt;wc -l data/topics.txt;sort data/topics.txt | uniq -c'],
+['Права доступа','Назначьте владельцу чтение и запись, группе чтение, остальным запретите доступ. Проверьте права.','chmod 640 data/topics.txt;ls -l data'],
+['Уборка','Найдите все текстовые файлы, удалите только черновик и проверьте результат.',"find . -name '*.txt';rm draft.txt;check"]]
+const home='/home/student',base=home+'/lab',src=base+'/data/topics.txt',copy=base+'/backup/copy.txt',draft=base+'/draft.txt',target='Linux\nShell\nLinux\n'
+let cwd=home,fs=new Map(['/', '/home',home].map(k=>[k,null])),mode=new Map(),seen=new Set(),hist=[],pos=0,report='',selected=0
+function path(s){if(!s)throw 'Укажите путь';let a=[];for(let x of (s.startsWith('/')?s:cwd+'/'+s.replace(/^~(?=\/|$)/,home)).split('/'))if(x=='..')a.pop();else if(x&&x!='.')a.push(x);return '/'+a.join('/')}
+function parent(p){return p.slice(0,p.lastIndexOf('/'))||'/'}
+function dir(p){if(fs.get(p)!==null)throw p+' — каталог не найден'}
+function read(p){if(typeof fs.get(p)!='string')throw p+' — файл не найден';return fs.get(p)}
+function put(p,v){dir(parent(p));if(fs.get(p)===null)throw 'Это каталог';fs.set(p,v)}
+function done(){let has=(...keys)=>keys.every(k=>seen.has(k));return [has('uname','whoami','pwd'),['','/data','/backup'].every(k=>fs.get(base+k)===null)&&has('entered'),has('draft','cat')&&fs.get(src)===target,has('cp','mv')&&fs.get(base+'/backup/original.txt')===target&&!fs.has(copy),has('grep','wc','uniq'),mode.get(src)==='640'&&has('ls'),has('find','rm','check')&&!fs.has(draft)]}
+function draw(n=done().indexOf(false)){let d=done(),v=d.filter(Boolean).length;bar.value=v;score.textContent='Выполнено '+v+' из 7';list.replaceChildren();if(n!==selected)hint.open=false;selected=n;steps.forEach(([s],j)=>{let b=document.createElement('button');b.textContent=(d[j]?'✓  ':j+1+'.  ')+s;b.className=n===j?'active':'';b.onclick=()=>draw(j);list.append(b)});task.textContent=n<0?'Готово! Скачайте отчёт для сдачи работы.':steps[n][1];hint.hidden=n<0;sample.textContent=n<0?'':steps[n][2].split(';').join('\n');prefix.textContent='student@lab:'+cwd.replace(home,'~')+' $'}
+function run(s){
+let [c,...a]=(s.match(/"[^"]*"|'[^']*'|>>|[>|]|[^\s>|]+/g)||[]).map(x=>x.replace(/^['"]|['"]$/g,'')),[x,y,z]=a
+if(!c)return ''
+if(['uname','whoami','pwd'].includes(c)){seen.add(c);return c=='pwd'?cwd:c=='whoami'?'student':x?'Linux 6.12 (симуляция)':'Linux'}
+if(c=='help')return 'pwd whoami uname cd mkdir touch echo > >> cat cp mv grep -n wc -l sort | uniq -c chmod ls -l find rm check clear\nОткройте подсказку на нужном этапе.'
+if(c=='clear'){log.textContent='';return ''}
+if(c=='check'){seen.add(c);return done().map((ok,i)=>(ok?'✓ ':'○ ')+steps[i][0]).join('\n')}
+if(c=='cd'){let p=path(x||home);dir(p);cwd=p;if(p==base)seen.add('entered');return ''}
+if(c=='echo'){let j=a.findIndex(q=>q=='>'||q=='>>');if(j<0)return a.join(' ');let p=path(a[j+1]);put(p,(a[j]=='>>'?fs.get(p)||'':'')+a.slice(0,j).join(' ')+'\n');return ''}
+if(c=='ls'||c=='find'){let p=path((x?.startsWith('-')?y:x)||'.');dir(p);if(c=='ls'&&p==base+'/data'&&x=='-l'&&mode.get(src)=='640')seen.add('ls')
+let files=[...fs.keys()].filter(k=>k!==p&&(c=='ls'?parent(k)==p:k.startsWith(p=='/'?'/':p+'/')&&(!z||k.endsWith(z.replace(/^\*/,'')))))
+if(c=='find'&&files.includes(draft)&&z=='*.txt')seen.add('find')
+return files.sort().map(k=>c=='find'?(x||'.')+'/'+k.slice(p=='/'?1:p.length+1):(x=='-l'?(fs.get(k)===null?'drwxr-xr-x':'-'+[...(mode.get(k)||'644')].map(i=>['---','--x','-w-','-wx','r--','r-x','rw-','rwx'][i]).join(''))+' student  ':'')+k.split('/').pop()).join('\n')}
+if(c=='mkdir'||c=='touch'){if(!x)throw 'Укажите имя';for(let name of a){let p=path(name);if(c=='mkdir'&&fs.has(p))throw 'Уже существует';put(p,c=='mkdir'?null:fs.get(p)||'');if(p==draft&&c=='touch')seen.add('draft')}return ''}
+if(c=='chmod'){if(!/^[0-7]{3}$/.test(x))throw 'Укажите три цифры прав';read(path(y));mode.set(path(y),x);return ''}
+if(!['cp','mv','rm','cat','sort','grep','wc'].includes(c))throw 'Команда не поддерживается. Введите help.'
+let p=path(c=='grep'||c=='wc'?a.at(-1):x),v=read(p),lines=v?v.replace(/\n$/,'').split('\n'):[]
+if(c=='cp'||c=='mv'){let q=path(y);if(q==p)throw 'Пути совпадают';put(q,v);mode.set(q,mode.get(p)||'644');if(c=='cp'&&p==src&&q==copy||c=='mv'&&p==copy&&q==base+'/backup/original.txt')seen.add(c)}
+if(c=='rm'||c=='mv'){fs.delete(p);mode.delete(p);if(c=='rm'&&p==draft&&seen.has('find'))seen.add('rm');return ''}
+if(p==src&&v==target&&(c=='cat'||c=='grep'&&x=='-n'&&y=='Linux'||c=='wc'&&x=='-l'))seen.add(c)
+if(c=='cat')return v.trimEnd()
+if(c=='wc')return lines.length+' '+a.at(-1)
+if(c=='grep')return lines.map((l,i)=>l.includes(x=='-n'?y:x)?(x=='-n'?i+1+':':'')+l:null).filter(l=>l!==null).join('\n')
+if(c=='sort'){lines.sort();if(a.slice(1).join(' ')=='| uniq -c'){if(p==src&&v==target)seen.add('uniq');let counts=new Map;for(let l of lines)counts.set(l,(counts.get(l)||0)+1);return [...counts].map(([l,n])=>n+' '+l).join('\n')}return lines.join('\n')}
+return ''}
+term.onsubmit=e=>{e.preventDefault();let s=line.value.trim();if(!s)return;pos=hist.push(s);line.value='';let t=prefix.textContent+' '+s+'\n';try{let r=run(s);if(r)t+=r+'\n'}catch(err){t+=err+'\n'}report+=t;if(s!='clear')log.textContent+=t;draw();screenBox.scrollTop=screenBox.scrollHeight}
+line.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();pos=Math.min(hist.length,Math.max(0,pos+(e.key=='ArrowUp'?-1:1)));line.value=hist[pos]||''}}
+screenBox.onclick=()=>{if(!getSelection().toString())line.focus()}
+reset.onclick=()=>{if(confirm('Удалить учебные файлы и начать заново?'))location.reload()}
+save.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['Освоение базовых команд Linux · Симулятор\nФИО и группа __________________\n'+score.textContent+'\n\n'+report],{type:'text/plain;charset=utf-8'}));a.download='Linux-report.txt';a.click()}
+log.textContent='Linux Lab  /  Учебная оболочка\nВведите uname -sr и нажмите Enter.\n\n';draw()
+</script></html>
