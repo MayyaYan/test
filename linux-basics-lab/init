@@ -1,0 +1,15 @@
+#!/bin/sh
+export PATH=/bin
+mount -t proc proc /proc
+mount -t devtmpfs devtmpfs /dev
+mount -t sysfs sys /sys
+hostname linux-lab
+export HOME=/home/student
+cd "$HOME"
+echo 'Linux Lab | demo = solution | check = grade | exit = power off'
+if grep -qw labdemo /proc/cmdline; then
+  demo
+else
+  setsid cttyhack sh -i
+fi
+poweroff -f

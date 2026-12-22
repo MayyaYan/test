@@ -1,0 +1,24 @@
+#!/bin/sh
+set -ex
+cd /home/student
+uname -sr
+whoami
+pwd
+mkdir lab
+cd lab
+mkdir data backup
+touch draft.txt
+echo Linux > data/topics.txt
+echo Shell >> data/topics.txt
+echo Linux >> data/topics.txt
+cat data/topics.txt
+cp data/topics.txt backup/copy.txt
+mv backup/copy.txt backup/original.txt
+grep -n Linux data/topics.txt
+wc -l data/topics.txt
+sort data/topics.txt | uniq -c
+chmod 640 data/topics.txt
+ls -l data
+find . -name '*.txt'
+rm draft.txt
+check

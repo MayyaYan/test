@@ -1,0 +1,19 @@
+#!/bin/sh
+cd /home/student/lab || exit 1
+n=0
+score() {
+ if "$@"; then echo "OK   $label"; n=$((n+1)); else echo "FAIL $label"; fi
+}
+label='data/topics.txt' 
+printf 'Linux\nShell\nLinux\n' >/tmp/expected
+score cmp -s /tmp/expected data/topics.txt
+label='backup/original.txt'
+score cmp -s /tmp/expected backup/original.txt
+label='mode 640'
+score test "$(stat -c %a data/topics.txt)" = 640
+label='copy.txt removed'
+score test ! -e backup/copy.txt
+label='draft.txt removed'
+score test ! -e draft.txt
+echo "Score $n/5"
+test "$n" = 5

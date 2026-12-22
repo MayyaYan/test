@@ -1,0 +1,47 @@
+Linux Lab | demo = solution | check = grade | exit = power off
++ cd /home/student
++ uname -sr
+Linux 6.12.115-0-virt
++ whoami
+root
++ pwd
+/home/student
++ mkdir lab
++ cd lab
++ mkdir data backup
++ touch draft.txt
++ echo Linux
++ echo Shell
++ echo Linux
++ cat data/topics.txt
+Linux
+Shell
+Linux
++ cp data/topics.txt backup/copy.txt
++ mv backup/copy.txt backup/original.txt
++ grep -n Linux data/topics.txt
+1:Linux
+3:Linux
++ wc -l data/topics.txt
+3 data/topics.txt
++ sort data/topics.txt
++ uniq -c
+      2 Linux
+      1 Shell
++ chmod 640 data/topics.txt
++ ls -l data
+total 4
+-rw-r-----    1 root     0               18 Dec 22 15:59 topics.txt
++ find . -name '*.txt'
+./draft.txt
+./backup/original.txt
+./data/topics.txt
++ rm draft.txt
++ check
+OK   data/topics.txt
+OK   backup/original.txt
+OK   mode 640
+OK   copy.txt removed
+OK   draft.txt removed
+Score 5/5
+[    7.922523] reboot: Power down
