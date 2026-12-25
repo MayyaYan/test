@@ -1,10 +1,11 @@
 <!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Linux Lab · Практикум</title>
 <style>
 *{box-sizing:border-box}body{background:#edf1f6;color:#19283b;font:16px/1.5 system-ui;margin:auto;width:min(1180px,94%)}header,nav,form{display:flex;align-items:center;gap:12px}header{padding:26px 0}strong{font-size:21px;margin-right:auto}button{font:inherit;font-size:14px;cursor:pointer;border:none;background:white;color:inherit;padding:10px 15px;border-radius:10px}button:hover{filter:brightness(.93)}#save,i{background:#414bcc;color:white}i{font: bold 20px monospace;padding:8px;border-radius:10px}main{display:grid;grid-template-columns:350px 1fr;gap:18px}aside,section{border-radius:20px;overflow:hidden}aside{background:white;padding:23px}h1{font-size:clamp(25px,4vw,39px);margin:10px 0 24px;letter-spacing:-1px}small{color:#535ac4;font-weight:700;letter-spacing:1px}progress{width:100%;accent-color:#414bcc;height:12px;margin:12px 0}aside button{display:block;width:100%;text-align:left;padding:9px;font-weight:600}aside button.active{background:#eef0ff;color:#414bcc}p{font-size:15px}details{font-size:14px;cursor:pointer;color:#414bcc}section{background:#111c2c;color:#dae4f6;min-width:0}nav{background:#203049;padding:15px 20px;font-size:14px}nav b{color:#62e8bf;margin-right:auto}article{padding:20px;height:520px;overflow:auto}pre,input,form{font:15px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}input{background:none;color:white;border:0;outline:none;flex:1;min-width:50px}form{color:#62e8bf;flex-wrap:wrap}footer{padding:14px;color:#58657a;font-size:14px}summary{font-weight:bold}@media(max-width:800px){main{grid-template-columns:1fr}header{gap:5px}button{padding:8px}article{height:340px}strong{font-size:16px}}
+aside{min-width:0}#sample button{margin:6px 0;background:#eef0ff;font:14px/1.5 monospace;overflow-wrap:anywhere;color:#253399;user-select:all}#sample button:hover{background:#dce1ff}details{padding:10px 0}#prep:not(:empty){background:#fff0d4;padding:10px;font-size:14px;border-radius:8px}
 </style>
 <header><i>&gt;_</i><strong>Linux Lab</strong><button id=reset>Сбросить</button><button id=save>Скачать отчёт ↓</button></header>
 <small>ПРАКТИЧЕСКАЯ РАБОТА</small><h1>Освоение базовых команд Linux</h1>
-<main><aside><b id=score></b><progress id=bar max=7></progress><div id=list></div><p id=task></p><details id=hint><summary>Показать команды</summary><pre id=sample></pre></details></aside>
+<main><aside><b id=score></b><progress id=bar max=7></progress><div id=list></div><p id=task></p><div id=prep></div><details id=hint><summary>Показать команды</summary><p>Нажмите на команду, чтобы вставить её целиком. Затем нажмите Enter.</p><div id=sample></div></details></aside>
 <section><nav><b>● &nbsp; Терминал</b>Симулятор Linux</nav><article id=screenBox><pre id=log></pre><form id=term><span id=prefix></span><input id=line aria-label="Команда" autofocus autocomplete=off autocapitalize=off spellcheck=false></form></article></section></main>
 <footer>Enter — выполнить · ↑ ↓ — история · help — справка · Файлы хранятся в этой вкладке до перезагрузки.</footer>
 <script>
@@ -24,10 +25,29 @@ function dir(p){if(fs.get(p)!==null)throw p+' — каталог не найде
 function read(p){if(typeof fs.get(p)!='string')throw p+' — файл не найден';return fs.get(p)}
 function put(p,v){dir(parent(p));if(fs.get(p)===null)throw 'Это каталог';fs.set(p,v)}
 function done(){let has=(...keys)=>keys.every(k=>seen.has(k));return [has('uname','whoami','pwd'),['','/data','/backup'].every(k=>fs.get(base+k)===null)&&has('entered'),has('draft','cat')&&fs.get(src)===target,has('cp','mv')&&fs.get(base+'/backup/original.txt')===target&&!fs.has(copy),has('grep','wc','uniq'),mode.get(src)==='640'&&has('ls'),has('find','rm','check')&&!fs.has(draft)]}
-function draw(n=done().indexOf(false)){let d=done(),v=d.filter(Boolean).length;bar.value=v;score.textContent='Выполнено '+v+' из 7';list.replaceChildren();if(n!==selected)hint.open=false;selected=n;steps.forEach(([s],j)=>{let b=document.createElement('button');b.textContent=(d[j]?'✓  ':j+1+'.  ')+s;b.className=n===j?'active':'';b.onclick=()=>draw(j);list.append(b)});task.textContent=n<0?'Готово! Скачайте отчёт для сдачи работы.':steps[n][1];hint.hidden=n<0;sample.textContent=n<0?'':steps[n][2].split(';').join('\n');prefix.textContent='student@lab:'+cwd.replace(home,'~')+' $'}
+function draw(n=done().indexOf(false)){let d=done(),v=d.filter(Boolean).length;bar.value=v;score.textContent='Выполнено '+v+' из 7';list.replaceChildren();if(n!==selected)hint.open=false;selected=n;steps.forEach(([s],j)=>{let b=document.createElement('button');b.textContent=(d[j]?'✓  ':j+1+'.  ')+s;b.className=n===j?'active':'';b.onclick=()=>draw(j);list.append(b)});task.textContent=n<0?'Готово! Скачайте отчёт для сдачи работы.':steps[n][1];hint.hidden=n<0;sample.replaceChildren()
+prep.textContent=n!==3?'':fs.get(base+'/backup')!==null?'Сначала создайте каталоги на этапе 2.':fs.get(src)!==target?'Подготовьте data/topics.txt на этапе 3.':cwd!==base?'Сначала выполните cd /home/student/lab':''
+if(n>=0)for(const command of steps[n][2].split(';')){
+ const button=document.createElement('button')
+ button.textContent=command
+ button.onclick=()=>{line.value=command;line.focus();line.setSelectionRange(command.length,command.length);screenBox.scrollTop=screenBox.scrollHeight}
+ sample.append(button)
+}
+prefix.textContent='student@lab:'+cwd.replace(home,'~')+' $'}
 function run(s){
 let [c,...a]=(s.match(/"[^"]*"|'[^']*'|>>|[>|]|[^\s>|]+/g)||[]).map(x=>x.replace(/^['"]|['"]$/g,'')),[x,y,z]=a
 if(!c)return ''
+if(c==='backup/original.txt'&&!a.length){
+ if(fs.has(path(c)))return 'Это путь к файлу. Для чтения введите cat backup/original.txt'
+ throw 'Это путь назначения. Для переименования введите одной командой: mv backup/copy.txt backup/original.txt'
+}
+if((c==='mv'||c==='cp')&&!y)throw c==='mv'?'Укажите оба пути в одной строке, например: mv backup/copy.txt backup/original.txt':'Укажите исходный файл и путь копии, например: cp data/topics.txt backup/copy.txt'
+if((c==='mv'||c==='cp')&&selected===3&&(x==='backup/copy.txt'||x==='data/topics.txt')){
+ if(fs.get(base+'/backup')!==null)throw 'Сначала создайте каталоги на этапе 2.'
+ if(cwd!==base)throw 'Перейдите в рабочий каталог: cd /home/student/lab'
+ if(!fs.has(src))throw 'Сначала создайте data/topics.txt на этапе 3.'
+ if(c==='mv'&&!fs.has(copy))throw 'Сначала создайте копию: cp data/topics.txt backup/copy.txt'
+}
 if(['uname','whoami','pwd'].includes(c)){seen.add(c);return c=='pwd'?cwd:c=='whoami'?'student':x?'Linux 6.12 (симуляция)':'Linux'}
 if(c=='help')return 'pwd whoami uname cd mkdir touch echo > >> cat cp mv grep -n wc -l sort | uniq -c chmod ls -l find rm check clear\nОткройте подсказку на нужном этапе.'
 if(c=='clear'){log.textContent='';return ''}
@@ -50,7 +70,7 @@ if(c=='wc')return lines.length+' '+a.at(-1)
 if(c=='grep')return lines.map((l,i)=>l.includes(x=='-n'?y:x)?(x=='-n'?i+1+':':'')+l:null).filter(l=>l!==null).join('\n')
 if(c=='sort'){lines.sort();if(a.slice(1).join(' ')=='| uniq -c'){if(p==src&&v==target)seen.add('uniq');let counts=new Map;for(let l of lines)counts.set(l,(counts.get(l)||0)+1);return [...counts].map(([l,n])=>n+' '+l).join('\n')}return lines.join('\n')}
 return ''}
-term.onsubmit=e=>{e.preventDefault();let s=line.value.trim();if(!s)return;pos=hist.push(s);line.value='';let t=prefix.textContent+' '+s+'\n';try{let r=run(s);if(r)t+=r+'\n'}catch(err){t+=err+'\n'}report+=t;if(s!='clear')log.textContent+=t;draw();screenBox.scrollTop=screenBox.scrollHeight}
+term.onsubmit=e=>{e.preventDefault();let s=line.value.trim();if(!s)return;pos=hist.push(s);line.value='';let t=prefix.textContent+' '+s+'\n';try{let r=run(s);if(r)t+=r+'\n'}catch(err){t+=err+'\n'}report+=t;if(s!='clear')log.textContent+=t;draw(selected>=0&&!done()[selected]?selected:done().indexOf(false));screenBox.scrollTop=screenBox.scrollHeight}
 line.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();pos=Math.min(hist.length,Math.max(0,pos+(e.key=='ArrowUp'?-1:1)));line.value=hist[pos]||''}}
 screenBox.onclick=()=>{if(!getSelection().toString())line.focus()}
 reset.onclick=()=>{if(confirm('Удалить учебные файлы и начать заново?'))location.reload()}
